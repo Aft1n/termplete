@@ -251,6 +251,13 @@ fn startup_file(
     startup.push_str(&format!(
         "if [ -z \"${{{loaded}:-}}\" ]; then\n{plugin}\nfi\n"
     ));
+    // Re-attach the host terminal's agent-CLI hooks after TermPlete's ZLE
+    // widgets are installed, so TermPlete's `exec` wrapper does not strip
+    // ACP chat interception (e.g. typing `agy` opening Tern's ACP chat).
+    if shell_name_is_zsh(shell) {
+        let integration = include_str!("../shells/termplete-terminal-integration.zsh");
+        startup.push_str(&format!("\n{integration}\n"));
+    }
     // The native zsh hooks frame commands with hidden OSC records. Keeping the
     // older prompt marker here would print a visible exit-status line and make
     // prompt text part of the capture. Bash still uses the legacy parser.
@@ -852,5 +859,20 @@ mod tests {
         // A different program that merely starts with the same letters.
         assert!(!shell_name_is_zsh("/usr/bin/zsh-not-really"));
         assert!(!shell_name_is_zsh("/bin/sh"));
+    }
+
+    #[test]
+    fn startup_file_restores_terminal_acp_hooks_after_plugin() {
+        let dir = tempfile::tempdir().unwrap();
+        let rc_path = startup_file("/bin/zsh", dir.path(), "deadbeef").unwrap();
+        let rc = std::fs::read_to_string(rc_path).unwrap();
+        let plugin_pos = rc.find("_TERMPLETE_ZSH_LOADED").unwrap();
+        let acp_pos = rc.find("_TERMPLETE_TERMINAL_INTEGRATION=1").unwrap();
+        assert!(
+            plugin_pos < acp_pos,
+            "terminal ACP hooks must load after TermPlete's plugin so accept-line chains correctly"
+        );
+        assert!(rc.contains("tern-acp"));
+        assert!(rc.contains("_ksi_acp $_tp_acp_cli"));
     }
 }
