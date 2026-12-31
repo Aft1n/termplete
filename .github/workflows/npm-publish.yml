@@ -53,26 +53,6 @@ jobs:
         working-directory: npm
         run: npm pack --dry-run
 
-      - name: Diagnose OIDC exchange
-        run: |
-          echo "home npmrc:"; cat ~/.npmrc 2>/dev/null || true
-          OIDC_JSON=$(curl -s -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=npm:registry.npmjs.org")
-          JWT=$(python3 -c 'import sys, json; print(json.load(sys.stdin).get("value",""))' <<< "$OIDC_JSON")
-          echo "got jwt length: ${#JWT}"
-          python3 - "$JWT" <<'PY'
-          import sys, json, urllib.request, urllib.error, base64
-          tok = sys.argv[1]
-          if tok:
-              payload = json.loads(base64.urlsafe_b64decode(tok.split(".")[1] + "=="))
-              print("claims:", {k: payload.get(k) for k in ("repository","repository_owner","workflow_ref","job_workflow_ref","ref","environment","sub","aud")})
-              req = urllib.request.Request("https://registry.npmjs.org/-/oidc/token/exchange/package/termplete", data=json.dumps({"token": tok}).encode(), headers={"Content-Type": "application/json"})
-              try:
-                  with urllib.request.urlopen(req) as r:
-                      print("exchange status:", r.status)
-              except urllib.error.HTTPError as e:
-                  print("exchange error:", e.code, e.read().decode()[:600])
-          PY
-
       - name: Publish with npm trusted publishing
         working-directory: npm
         run: |
