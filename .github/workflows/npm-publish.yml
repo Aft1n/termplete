@@ -55,8 +55,6 @@ jobs:
 
       - name: Publish with npm trusted publishing
         working-directory: npm
-        env:
-          NODE_AUTH_TOKEN: ""
         run: |
           npm install --global 'npm@^11.5.1'
           npm publish --access public
