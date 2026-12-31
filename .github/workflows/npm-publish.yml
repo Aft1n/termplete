@@ -25,7 +25,6 @@ jobs:
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24
-          registry-url: https://registry.npmjs.org
           package-manager-cache: false
 
       - name: Verify release and package versions
@@ -56,6 +55,8 @@ jobs:
 
       - name: Publish with npm trusted publishing
         working-directory: npm
+        env:
+          NODE_AUTH_TOKEN: ""
         run: |
           npm install --global 'npm@^11.5.1'
           npm publish --access public

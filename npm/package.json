@@ -5,7 +5,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/aft1n/termplete.git",
+    "url": "git+https://github.com/aft1n/termplete.git",
     "directory": "npm"
   },
   "homepage": "https://github.com/aft1n/termplete#readme",
