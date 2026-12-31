@@ -16,10 +16,8 @@ jobs:
   publish:
     runs-on: ubuntu-22.04
     steps:
-      - name: Check out release tag
+      - name: Check out publishing workflow ref
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          ref: ${{ inputs.tag }}
 
       - name: Set up publishing runtime
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -57,4 +55,5 @@ jobs:
         working-directory: npm
         run: |
           npm install --global 'npm@^11.5.1'
+          node -e 'const fs=require("fs"); const p=JSON.parse(fs.readFileSync("package.json","utf8")); p.repository.url="https://github.com/" + process.env.GITHUB_REPOSITORY; fs.writeFileSync("package.json", JSON.stringify(p, null, 2) + "\n")'
           npm publish --access public
